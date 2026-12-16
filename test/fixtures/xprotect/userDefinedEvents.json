@@ -1,0 +1,53 @@
+{
+  "array": [
+    {
+      "displayName": "RequestPlayAudioMessage",
+      "name": "RequestPlayAudioMessage",
+      "subtype": "System",
+      "id": "85867627-b287-4439-9e55-a63701e1715b",
+      "relations": {
+        "self": { "type": "userDefinedEvents", "id": "85867627-b287-4439-9e55-a63701e1715b" }
+      }
+    },
+    {
+      "displayName": "RequestStartRecording",
+      "name": "RequestStartRecording",
+      "subtype": "System",
+      "id": "77b1e70d-ba8d-4bb8-9ee8-43b09746d82a",
+      "relations": {
+        "self": { "type": "userDefinedEvents", "id": "77b1e70d-ba8d-4bb8-9ee8-43b09746d82a" }
+      }
+    },
+    {
+      "displayName": "RequestStopRecording",
+      "name": "RequestStopRecording",
+      "subtype": "System",
+      "id": "7605f8b0-7f5f-4432-b223-0bb2dc3f1f5c",
+      "relations": {
+        "self": { "type": "userDefinedEvents", "id": "7605f8b0-7f5f-4432-b223-0bb2dc3f1f5c" }
+      }
+    },
+    {
+      "displayName": "Away mode",
+      "name": "Away mode",
+      "subtype": "UserDefined",
+      "id": "d8b5a5a4-161d-42c0-bfb8-6a023d6f4301",
+      "createdDate": "2026-04-02T19:21:44.0000000Z",
+      "lastModified": "2026-04-02T19:21:44.0000000Z",
+      "relations": {
+        "self": { "type": "userDefinedEvents", "id": "d8b5a5a4-161d-42c0-bfb8-6a023d6f4301" }
+      }
+    },
+    {
+      "displayName": "Doorbell pressed",
+      "name": "Doorbell pressed",
+      "subtype": "UserDefined",
+      "id": "d8b5a5a4-161d-42c0-bfb8-6a023d6f4302",
+      "createdDate": "2026-04-02T19:22:10.0000000Z",
+      "lastModified": "2026-04-02T19:22:10.0000000Z",
+      "relations": {
+        "self": { "type": "userDefinedEvents", "id": "d8b5a5a4-161d-42c0-bfb8-6a023d6f4302" }
+      }
+    }
+  ]
+}
