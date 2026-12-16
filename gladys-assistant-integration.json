@@ -1,177 +1,545 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Milestone XProtect",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Milestone XProtect cameras: motion, online state, alarms and user-defined events, locally.",
+    "fr": "Caméras Milestone XProtect : mouvement, état en ligne, alarmes et événements, en local.",
+    "de": "Milestone-XProtect-Kameras: Bewegung, Online-Status, Alarme und Ereignisse, lokal.",
+    "es": "Cámaras Milestone XProtect: movimiento, estado en línea, alarmas y eventos, en local."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-xprotect:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-xprotect/main/cover.png",
+  "categories": ["security"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your XProtect system",
+        "fr": "Votre système XProtect",
+        "de": "Dein XProtect-System",
+        "es": "Su sistema XProtect"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Milestone XProtect 2023 R3 or later, with the API Gateway installed on the management server. Create a basic user in the Management Client, give its role the cameras to see, then open the Discovery tab: one device per camera.",
+        "fr": "Milestone XProtect 2023 R3 ou plus récent, avec l'API Gateway installée sur le serveur de gestion. Créez un utilisateur basique dans le Management Client, donnez à son rôle les caméras à voir, puis ouvrez l'onglet Découverte : un appareil par caméra.",
+        "de": "Milestone XProtect 2023 R3 oder neuer, mit dem auf dem Management-Server installierten API Gateway. Lege im Management Client einen Basisbenutzer an, gib seiner Rolle die Kameras und öffne dann den Tab „Entdecken“: ein Gerät pro Kamera.",
+        "es": "Milestone XProtect 2023 R3 o posterior, con el API Gateway instalado en el servidor de gestión. Cree un usuario básico en el Management Client, dé a su rol las cámaras que debe ver y abra la pestaña Descubrir: un dispositivo por cámara."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-xprotect/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "url",
+      "type": "string",
+      "label": {
+        "en": "API Gateway address",
+        "fr": "Adresse de l'API Gateway",
+        "de": "Adresse des API Gateway",
+        "es": "Dirección del API Gateway"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "description": {
+        "en": "The management server. HTTPS by default; add http:// if the gateway has no certificate.",
+        "fr": "Le serveur de gestion. HTTPS par défaut ; ajoutez http:// si la passerelle n'a pas de certificat.",
+        "de": "Der Management-Server. Standardmäßig HTTPS; füge http:// hinzu, wenn das Gateway kein Zertifikat hat.",
+        "es": "El servidor de gestión. HTTPS por defecto; añada http:// si la pasarela no tiene certificado."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.20",
+        "fr": "ex. 192.168.1.20",
+        "de": "z. B. 192.168.1.20",
+        "es": "p. ej. 192.168.1.20"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "Basic user",
+        "fr": "Utilisateur basique",
+        "de": "Basisbenutzer",
+        "es": "Usuario básico"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
+      "description": {
+        "en": "A basic user of XProtect (not a Windows user): the API Gateway logs in basic users only.",
+        "fr": "Un utilisateur basique de XProtect (pas un utilisateur Windows) : l'API Gateway ne connecte que ceux-là.",
+        "de": "Ein Basisbenutzer von XProtect (kein Windows-Benutzer): Das API Gateway meldet nur diese an.",
+        "es": "Un usuario básico de XProtect (no un usuario de Windows): el API Gateway solo conecta a estos."
+      },
       "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "default": ""
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "required": true
+    },
+    {
+      "key": "accept_self_signed",
+      "type": "boolean",
+      "label": {
+        "en": "Accept a self-signed certificate",
+        "fr": "Accepter un certificat auto-signé",
+        "de": "Selbstsigniertes Zertifikat akzeptieren",
+        "es": "Aceptar un certificado autofirmado"
+      },
+      "description": {
+        "en": "Only for your own server on your network, whose certificate Gladys cannot check.",
+        "fr": "Seulement pour votre propre serveur sur votre réseau, dont Gladys ne peut vérifier le certificat.",
+        "de": "Nur für deinen eigenen Server in deinem Netzwerk, dessen Zertifikat Gladys nicht prüfen kann.",
+        "es": "Solo para su propio servidor en su red, cuyo certificado Gladys no puede comprobar."
+      },
       "required": false,
-      "default": "celsius",
+      "default": false
+    },
+    {
+      "key": "alarm_interval",
+      "type": "select",
+      "label": {
+        "en": "Alarm refresh",
+        "fr": "Rafraîchissement des alarmes",
+        "de": "Alarmaktualisierung",
+        "es": "Actualización de las alarmas"
+      },
+      "description": {
+        "en": "How often the alarms are read. Motion and camera states come live, without delay.",
+        "fr": "Fréquence de lecture des alarmes. Le mouvement et l'état des caméras arrivent en direct, sans délai.",
+        "de": "Wie oft die Alarme gelesen werden. Bewegung und Kamerastatus kommen live, ohne Verzögerung.",
+        "es": "Con qué frecuencia se leen las alarmas. El movimiento y el estado de las cámaras llegan en directo."
+      },
+      "required": false,
+      "default": "30",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "10",
+          "label": {
+            "en": "10 seconds",
+            "fr": "10 secondes",
+            "de": "10 Sekunden",
+            "es": "10 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "allow_user_events",
+      "type": "boolean",
+      "label": {
+        "en": "Allow triggering user-defined events",
+        "fr": "Autoriser les événements définis par l'utilisateur",
+        "de": "Benutzerdefinierte Ereignisse erlauben",
+        "es": "Permitir los eventos definidos por el usuario"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Lets scenes trigger user-defined events of XProtect, and so run its rules. Off by default.",
+        "fr": "Permet aux scènes de déclencher les événements définis par l'utilisateur de XProtect, et donc ses règles. Désactivé par défaut.",
+        "de": "Erlaubt Szenen, benutzerdefinierte Ereignisse von XProtect auszulösen und damit seine Regeln. Standardmäßig aus.",
+        "es": "Permite a las escenas activar los eventos definidos por el usuario de XProtect, y así sus reglas. Desactivado por defecto."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": false
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
+      "description": {
+        "en": "Names given to the features when a device is added (Motion, Online…).",
+        "fr": "Noms donnés aux fonctionnalités à l'ajout d'un appareil (Mouvement, En ligne…).",
+        "de": "Namen, die den Funktionen beim Hinzufügen eines Geräts gegeben werden (Bewegung, Online…).",
+        "es": "Nombres dados a las funciones al añadir un dispositivo (Movimiento, En línea…)."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Check the connection",
+        "fr": "Vérifier la connexion",
+        "de": "Verbindung prüfen",
+        "es": "Comprobar la conexión"
+      },
+      "description": {
+        "en": "Logs in to XProtect again and lists its cameras, the live events, the open alarms and the user-defined events.",
+        "fr": "Se reconnecte à XProtect et liste ses caméras, les événements en direct, les alarmes ouvertes et les événements définis par l'utilisateur.",
+        "de": "Meldet sich erneut bei XProtect an und listet Kameras, Live-Ereignisse, offene Alarme und benutzerdefinierte Ereignisse auf.",
+        "es": "Vuelve a conectarse a XProtect y enumera sus cámaras, los eventos en directo, las alarmas abiertas y los eventos definidos por el usuario."
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "alarm_raised",
+      "label": {
+        "en": "XProtect: new alarm",
+        "fr": "XProtect : nouvelle alarme",
+        "de": "XProtect: neuer Alarm",
+        "es": "XProtect: nueva alarma"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "XProtect raises an alarm (an alarm definition of the Management Client matched an event).",
+        "fr": "XProtect lève une alarme (une définition d'alarme du Management Client a reconnu un événement).",
+        "de": "XProtect löst einen Alarm aus (eine Alarmdefinition des Management Client hat ein Ereignis erkannt).",
+        "es": "XProtect genera una alarma (una definición de alarma del Management Client reconoció un evento)."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "camera",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
+          "required": false,
+          "description": {
+            "en": "Leave empty for every camera.",
+            "fr": "Laisser vide pour toutes les caméras.",
+            "de": "Leer lassen für alle Kameras.",
+            "es": "Déjelo vacío para todas las cámaras."
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "priority",
+          "type": "string",
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité",
+            "de": "Priorität",
+            "es": "Prioridad"
+          },
+          "required": false,
+          "description": {
+            "en": "As XProtect names it (High, Medium, Low by default). Leave empty for any.",
+            "fr": "Comme XProtect la nomme (High, Medium, Low par défaut). Laisser vide pour toutes.",
+            "de": "Wie XProtect sie nennt (standardmäßig High, Medium, Low). Leer lassen für alle.",
+            "es": "Como XProtect la nombra (High, Medium, Low por defecto). Déjelo vacío para todas."
+          },
+          "placeholder": {
+            "en": "e.g. High",
+            "fr": "ex. High",
+            "de": "z. B. High",
+            "es": "p. ej. High"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "alarm_name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Alarm name",
+            "fr": "Nom de l'alarme",
+            "de": "Alarmname",
+            "es": "Nombre de la alarma"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Alarm message",
+            "fr": "Message de l'alarme",
+            "de": "Alarmmeldung",
+            "es": "Mensaje de la alarma"
+          }
+        },
+        {
+          "key": "priority",
+          "type": "string",
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité",
+            "de": "Priorität",
+            "es": "Prioridad"
+          }
+        },
+        {
+          "key": "camera_name",
+          "type": "string",
+          "label": {
+            "en": "Camera name",
+            "fr": "Nom de la caméra",
+            "de": "Kameraname",
+            "es": "Nombre de la cámara"
+          }
+        }
+      ]
+    },
+    {
+      "key": "motion_detected",
+      "label": {
+        "en": "XProtect: motion detected",
+        "fr": "XProtect : mouvement détecté",
+        "de": "XProtect: Bewegung erkannt",
+        "es": "XProtect: movimiento detectado"
+      },
+      "description": {
+        "en": "The motion detection of XProtect starts seeing motion on a camera added to Gladys.",
+        "fr": "La détection de mouvement de XProtect commence à voir du mouvement sur une caméra ajoutée à Gladys.",
+        "de": "Die Bewegungserkennung von XProtect beginnt, Bewegung auf einer zu Gladys hinzugefügten Kamera zu sehen.",
+        "es": "La detección de movimiento de XProtect empieza a ver movimiento en una cámara añadida a Gladys."
+      },
+      "fields": [
+        {
+          "key": "camera",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
+          "required": false,
+          "description": {
+            "en": "Leave empty for every camera.",
+            "fr": "Laisser vide pour toutes les caméras.",
+            "de": "Leer lassen für alle Kameras.",
+            "es": "Déjelo vacío para todas las cámaras."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "camera_name",
+          "type": "string",
+          "label": {
+            "en": "Camera name",
+            "fr": "Nom de la caméra",
+            "de": "Kameraname",
+            "es": "Nombre de la cámara"
+          }
+        }
+      ]
+    },
+    {
+      "key": "camera_offline",
+      "label": {
+        "en": "XProtect: camera offline",
+        "fr": "XProtect : caméra hors ligne",
+        "de": "XProtect: Kamera offline",
+        "es": "XProtect: cámara sin conexión"
+      },
+      "description": {
+        "en": "A camera added to Gladys has lost its communication with XProtect for 30 seconds, is disabled, or XProtect stops answering.",
+        "fr": "Une caméra ajoutée à Gladys a perdu sa communication avec XProtect depuis 30 secondes, est désactivée, ou XProtect ne répond plus.",
+        "de": "Eine zu Gladys hinzugefügte Kamera hat seit 30 Sekunden keine Verbindung zu XProtect, ist deaktiviert, oder XProtect antwortet nicht mehr.",
+        "es": "Una cámara añadida a Gladys ha perdido su comunicación con XProtect durante 30 segundos, está desactivada o XProtect deja de responder."
+      },
+      "fields": [
+        {
+          "key": "camera",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
+          "required": false,
+          "description": {
+            "en": "Leave empty for every camera.",
+            "fr": "Laisser vide pour toutes les caméras.",
+            "de": "Leer lassen für alle Kameras.",
+            "es": "Déjelo vacío para todas las cámaras."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "camera_name",
+          "type": "string",
+          "label": {
+            "en": "Camera name",
+            "fr": "Nom de la caméra",
+            "de": "Kameraname",
+            "es": "Nombre de la cámara"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "trigger_user_event",
+      "label": {
+        "en": "XProtect: trigger a user-defined event",
+        "fr": "XProtect : déclencher un événement utilisateur",
+        "de": "XProtect: benutzerdefiniertes Ereignis auslösen",
+        "es": "XProtect: activar un evento de usuario"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Triggers a user-defined event of XProtect, whose rules then run (record, PTZ preset, alarm…). Needs the option of the configuration.",
+        "fr": "Déclenche un événement défini par l'utilisateur de XProtect, dont les règles s'exécutent alors (enregistrement, préréglage PTZ, alarme…). Demande l'option de la configuration.",
+        "de": "Löst ein benutzerdefiniertes Ereignis von XProtect aus, dessen Regeln dann laufen (Aufnahme, PTZ-Preset, Alarm…). Braucht die Option der Konfiguration.",
+        "es": "Activa un evento definido por el usuario de XProtect, cuyas reglas se ejecutan entonces (grabación, preset PTZ, alarma…). Requiere la opción de la configuración."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "event",
+          "type": "string",
+          "label": {
+            "en": "Event name",
+            "fr": "Nom de l'événement",
+            "de": "Name des Ereignisses",
+            "es": "Nombre del evento"
+          },
+          "description": {
+            "en": "As in the Management Client (Rules and Events, User-defined Events).",
+            "fr": "Comme dans le Management Client (Règles et événements, Événements définis par l'utilisateur).",
+            "de": "Wie im Management Client (Regeln und Ereignisse, Benutzerdefinierte Ereignisse).",
+            "es": "Como en el Management Client (Reglas y eventos, Eventos definidos por el usuario)."
+          },
+          "placeholder": {
+            "en": "e.g. Away mode",
+            "fr": "ex. Mode absent",
+            "de": "z. B. Abwesend",
+            "es": "p. ej. Modo ausente"
+          },
+          "required": false
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "xprotect",
+      "label": {
+        "en": "XProtect",
+        "fr": "XProtect",
+        "de": "XProtect",
+        "es": "XProtect"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Cameras online, motion now, open alarms and the recent events.",
+        "fr": "Caméras en ligne, mouvement, alarmes ouvertes et événements récents.",
+        "de": "Kameras online, Bewegung, offene Alarme und letzte Ereignisse.",
+        "es": "Cámaras en línea, movimiento, alarmas abiertas y eventos recientes."
+      },
+      "icon": "video",
+      "settings": [
+        {
+          "key": "camera",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Camera",
+            "fr": "Caméra",
+            "de": "Kamera",
+            "es": "Cámara"
+          },
+          "required": false,
+          "description": {
+            "en": "Leave empty for the whole system.",
+            "fr": "Laisser vide pour tout le système.",
+            "de": "Leer lassen für das ganze System.",
+            "es": "Déjelo vacío para todo el sistema."
+          }
+        },
+        {
+          "key": "show_events",
+          "type": "boolean",
+          "label": {
+            "en": "Show the recent events",
+            "fr": "Afficher les événements récents",
+            "de": "Letzte Ereignisse anzeigen",
+            "es": "Mostrar los eventos recientes"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }

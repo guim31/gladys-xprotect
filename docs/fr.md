@@ -1,67 +1,128 @@
-# Template de démonstration
+# Milestone XProtect
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+## Présentation
 
-## Ce que vous obtenez
+Cette intégration relie Gladys à **Milestone XProtect**, le logiciel de gestion vidéo (Essential+, gratuit jusqu'à 8 caméras, Express+, Professional+, Expert, Corporate), par son **API Gateway** officielle, sur
+votre réseau. Rien ne passe par un cloud.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- un appareil par caméra : si elle est en ligne, si elle est activée, et le mouvement vu par la détection
+  de mouvement de XProtect, en direct ;
+- un appareil système XProtect : si l'API Gateway répond, les alarmes ouvertes et la dernière alarme ;
+- des déclencheurs de scène sur une nouvelle alarme, sur un mouvement et sur une caméra hors ligne ;
+- une action de scène qui déclenche un événement défini par l'utilisateur de XProtect (désactivée par défaut), et un widget de tableau de bord.
+
+> **Developed without the hardware: feedback welcome.** Développée sans le matériel : vos retours sont
+> les bienvenus. Cette intégration a été écrite d'après la documentation publique des API REST de
+> XProtect et les exemples officiels de Milestone, et testée contre un faux API Gateway fidèle, sans
+> serveur XProtect sous la main (il demande Windows et une licence). Dites ce qui marche et ce qui ne
+> marche pas dans les [issues](https://github.com/guim31/gladys-xprotect/issues).
+
+Cette intégration n'est pas affiliée à Milestone Systems, l'éditeur de XProtect.
+
+## Prérequis
+
+- **XProtect 2023 R3 ou plus récent** (les événements en direct demandent le WebSocket Events and State de la 2023 R3).
+- L'**API Gateway** installée, comme par défaut, sur le serveur de gestion, joignable depuis Gladys
+  (HTTPS, port 443).
+- Un **utilisateur basique** de XProtect pour Gladys (Management Client → Sécurité → Utilisateurs basiques) : l'API Gateway ne connecte que les utilisateurs basiques, pas les utilisateurs Windows.
+  Donnez à son rôle les caméras que Gladys doit voir.
+- Pour les alarmes : une licence qui comprend l'**Alarm Manager**, et un rôle autorisé à voir les
+  alarmes. Sans eux, les caméras fonctionnent et les fonctionnalités d'alarme sont laissées de côté.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+Dans Gladys : **Intégrations → Milestone XProtect → Configuration**.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+| Champ                                              | Quoi saisir                                                                                                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Adresse de l'API Gateway                           | L'adresse du serveur de gestion, ex. `192.168.1.20`. HTTPS par défaut ; écrivez `http://192.168.1.20` si la passerelle est servie sans certificat |
+| Utilisateur basique                                | Le nom de l'utilisateur basique                                                                                                                   |
+| Mot de passe                                       | Son mot de passe                                                                                                                                  |
+| Accepter un certificat auto-signé                  | Activé si votre serveur utilise son propre certificat (courant sur un réseau domestique). Désactivé par défaut : le certificat est alors vérifié  |
+| Rafraîchissement des alarmes                       | Fréquence de lecture des alarmes : 10 secondes, 30 secondes (par défaut) ou 1 minute                                                              |
+| Autoriser les événements définis par l'utilisateur | Permet aux scènes de déclencher les événements définis par l'utilisateur de XProtect. Désactivé par défaut                                        |
+| Langue des noms                                    | Langue des noms de fonctionnalités donnés à l'ajout d'un appareil                                                                                 |
 
-## Actions
+Cliquez ensuite sur **Vérifier la connexion** : elle liste les caméras, dit si les événements en direct
+arrivent, compte les alarmes ouvertes et nomme les événements définis par l'utilisateur. Ouvrez l'onglet
+**Découverte** et ajoutez les appareils voulus.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+## Appareils
 
-## Scènes
+### Système XProtect
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+| Fonctionnalité   | Signification                                              |
+| ---------------- | ---------------------------------------------------------- |
+| En ligne         | L'API Gateway répond                                       |
+| Alarmes ouvertes | Alarmes non clôturées dans l'Alarm Manager (Alarm Manager) |
+| Dernière alarme  | Le nom de l'alarme la plus récente (Alarm Manager)         |
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+### Caméras
 
-## Tableau de bord
+| Fonctionnalité | Signification                                                                      |
+| -------------- | ---------------------------------------------------------------------------------- |
+| En ligne       | La caméra est activée et communique avec son serveur d'enregistrement              |
+| Activée        | La caméra est activée dans le Management Client                                    |
+| Mouvement      | La détection de mouvement de XProtect voit du mouvement (1), ou non (0), en direct |
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Le badge de transport de chaque appareil passe à « injoignable » quand il est hors ligne. **Pas d'image de caméra** : l'API Gateway ne sert aucune image fixe (la vidéo ne passe que par WebRTC), les caméras
+n'ont donc pas de fonctionnalité image et ne peuvent pas être envoyées dans un message.
+
+## Widget de tableau de bord
+
+**XProtect** : les caméras en ligne (Caméras en ligne), les caméras qui voient du mouvement (Mouvement),
+les alarmes ouvertes (Alarmes ouvertes), et les événements récents (mouvements, alarmes, caméras passées hors ligne), du plus récent au plus ancien. Dans ses réglages : **Caméra** (laisser vide pour tout le système) et **Afficher les événements récents**. Les événements récents sont gardés en mémoire : la liste
+repart vide après un redémarrage.
+
+## Déclencheurs de scène
+
+- **XProtect : nouvelle alarme** : XProtect lève une alarme. Filtres : **Caméra** (la source de l'alarme) et **Priorité** (comme XProtect la nomme, ex. High). Variables : **Nom de l'alarme**, **Message de l'alarme**, **Priorité**, **Nom de la caméra**. - **XProtect : mouvement détecté** : un mouvement commence sur une caméra. Filtre : **Caméra**. Variable : **Nom de la caméra**. - **XProtect : caméra hors ligne** : une caméra a perdu sa communication depuis 30 secondes, est désactivée, ou XProtect ne répond plus. Filtre : **Caméra**. Variable : **Nom de la caméra**.
+
+Le mouvement et la mise hors ligne ne se déclenchent que pour les caméras ajoutées à Gladys.
+
+## Actions de scène
+
+**XProtect : déclencher un événement utilisateur** : déclenche un événement défini par l'utilisateur de XProtect par son nom (**Nom de l'événement**, comme dans le Management Client). Les règles de XProtect
+font le reste : démarrer un enregistrement, envoyer une caméra PTZ sur un préréglage, lever une alarme,
+envoyer un e-mail… Il faut activer **Autoriser les événements définis par l'utilisateur** dans la configuration ; sinon l'action échoue avec un message. **Vérifier la connexion** liste les noms.
+
+## Exemples de scènes
+
+- Quand une alarme de priorité High arrive, envoyer un message avec le nom de l'alarme et celui de la
+  caméra.
+- Quand un mouvement est détecté sur la caméra du jardin la nuit, allumer l'éclairage extérieur.
+- Quand Gladys passe en mode « absent », déclencher l'événement défini par l'utilisateur « Mode absent »,
+  dont la règle XProtect lance l'enregistrement de toutes les caméras.
+- Quand une caméra passe hors ligne, prévenir la maison.
+
+## Rafraîchissement et charge
+
+- Le mouvement et la communication des caméras arrivent **en direct** par le WebSocket Events and State
+  de l'API Gateway ; le lien reprend sa session après une courte coupure sans perdre d'événements, et
+  renouvelle son jeton avant qu'il n'expire.
+- Les alarmes sont lues toutes les 10, 30 ou 60 secondes (deux petites requêtes). La liste des caméras
+  est relue toutes les 5 minutes et sur **Rechercher** dans l'onglet Découverte.
+- L'API Gateway est un serveur local sans quota. Le jeton de connexion dure une heure (valeur par défaut de XProtect) et est renouvelé à temps.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **Nom d'utilisateur ou mot de passe refusé** : vérifiez-les, et que c'est un utilisateur **basique**.
+  Après un refus, l'intégration attend 15 minutes avant de réessayer (un utilisateur basique peut être bloqué après des échecs répétés) ; **Vérifier la connexion** réessaie aussitôt. - **Certificat non reconnu** : activez **Accepter un certificat auto-signé**, ou installez un certificat
+  émis pour l'adresse saisie.
+- **Événements en direct non reçus** : il faut XProtect 2023 R3 ou plus récent, avec l'Event Server
+  démarré.
+- **Pas de fonctionnalité d'alarme** : la licence n'a pas d'Alarm Manager, ou le rôle ne peut pas voir
+  les alarmes.
+- **Une caméra manque** : donnez au rôle de l'utilisateur l'accès à cette caméra, puis cliquez sur **Rechercher** dans l'onglet Découverte.
+- Journaux détaillés : réglez `LOG_LEVEL=debug` dans les paramètres de l'intégration.
+
+## Limites
+
+- Pas d'image de caméra, pas de vidéo en direct, pas de commande d'enregistrement autrement que par les
+  événements définis par l'utilisateur.
+- Utilisateurs basiques seulement (l'API Gateway ne connecte pas un utilisateur Windows).
+- Un système XProtect (un serveur de gestion) par intégration ; les caméras des sites enfants d'une
+  architecture fédérée Milestone ne sont pas lues.
+- Les alarmes sont comptées par état : une alarme est ouverte tant que son état n'est pas « Closed »
+  (niveau 11, la valeur par défaut de XProtect).
+- Développée sans serveur XProtect : voir la note en tête.

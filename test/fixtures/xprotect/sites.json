@@ -1,0 +1,15 @@
+{
+  "array": [
+    {
+      "displayName": "VMS-HOME",
+      "name": "VMS-HOME",
+      "description": "",
+      "computerName": "VMS-HOME",
+      "domainName": "",
+      "id": "5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c10",
+      "version": "25.1.0.1",
+      "timeZone": "Romance Standard Time",
+      "relations": { "self": { "type": "sites", "id": "5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c10" } }
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "array": [
+    {
+      "displayName": "Front door",
+      "enabled": true,
+      "name": "Front door",
+      "channel": 0,
+      "description": "Entrance, facing the street",
+      "shortName": "",
+      "icon": 0,
+      "coverageDirection": 0,
+      "coverageDepth": 0,
+      "coverageFieldOfView": 0,
+      "gisPoint": "POINT EMPTY",
+      "id": "8c3f2e1a-4b5d-4e6f-9a7b-1c2d3e4f5a01",
+      "lastModified": "2026-11-02T08:15:42.1230000Z",
+      "createdDate": "2026-03-14T10:02:11.5670000Z",
+      "edgeStorageEnabled": false,
+      "edgeStoragePlaybackEnabled": false,
+      "manualRecordingTimeoutEnabled": true,
+      "manualRecordingTimeoutMinutes": 5,
+      "prebufferEnabled": true,
+      "prebufferInMemory": true,
+      "prebufferSeconds": 3,
+      "ptzEnabled": false,
+      "recordingEnabled": true,
+      "recordingFramerate": 5,
+      "recordKeyframesOnly": false,
+      "recordOnRelatedDevices": true,
+      "recordingStorage": { "type": "storages", "id": "0b6d4c2a-7e8f-4a1b-9c3d-5e6f7a8b9c00" },
+      "relations": {
+        "self": { "type": "cameras", "id": "8c3f2e1a-4b5d-4e6f-9a7b-1c2d3e4f5a01" },
+        "parent": { "type": "hardware", "id": "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a10" }
+      }
+    },
+    {
+      "displayName": "Garden",
+      "enabled": true,
+      "name": "Garden",
+      "channel": 0,
+      "description": "",
+      "shortName": "",
+      "icon": 0,
+      "id": "8c3f2e1a-4b5d-4e6f-9a7b-1c2d3e4f5a02",
+      "lastModified": "2026-11-02T08:15:42.1230000Z",
+      "createdDate": "2026-03-14T10:02:11.5670000Z",
+      "ptzEnabled": true,
+      "recordingEnabled": true,
+      "relations": {
+        "self": { "type": "cameras", "id": "8c3f2e1a-4b5d-4e6f-9a7b-1c2d3e4f5a02" },
+        "parent": { "type": "hardware", "id": "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a20" }
+      }
+    },
+    {
+      "displayName": "Garage",
+      "enabled": false,
+      "name": "Garage",
+      "channel": 0,
+      "description": "Disabled during the works",
+      "shortName": "",
+      "icon": 0,
+      "id": "8c3f2e1a-4b5d-4e6f-9a7b-1c2d3e4f5a03",
+      "lastModified": "2026-11-20T17:40:03.9870000Z",
+      "createdDate": "2026-03-14T10:02:11.5670000Z",
+      "ptzEnabled": false,
+      "recordingEnabled": false,
+      "relations": {
+        "self": { "type": "cameras", "id": "8c3f2e1a-4b5d-4e6f-9a7b-1c2d3e4f5a03" },
+        "parent": { "type": "hardware", "id": "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a30" }
+      }
+    }
+  ]
+}
