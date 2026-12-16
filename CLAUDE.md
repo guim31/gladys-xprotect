@@ -9,7 +9,8 @@ A Gladys Assistant **external integration**: a Node.js service (Node 22+, ESM,
 no build step) that runs in its own sandboxed Docker container and talks to
 Gladys through
 [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js),
-its only runtime dependency. It started from the official JavaScript template.
+plus `ws` for the Events and State WebSocket of XProtect (already a dependency
+of the SDK). It started from the official JavaScript template.
 
 ## Commands
 
@@ -31,16 +32,23 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          SDK wiring only (src/app.js registers every handler)
+src/app.js                        registerHandlers(gladys, seams): the hub behind the SDK handlers
+src/hub.js                        XProtectHub: state, timers, publication, triggers, actions, widget view
+src/devices.js                    the system and camera devices, feature keys and names
+src/xprotect/client.js            API Gateway REST client: token, cameras, sites, alarms, user events
+src/xprotect/events.js            Events and State WebSocket link (`ws`): session, subscription, states
+src/xprotect/http.js              node:http(s) seam (self-signed certificate option)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    dashboard widget handler (manifest `widgets`)
+src/texts.js                      four-language texts, ActionFailure
+src/store.js                      /data/xprotect-state.json (cameras, system)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+gladys-assistant-integration.json manifest
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/helpers/fakeXProtect.js      fake API Gateway (REST + WebSocket), after Milestone's docs
+test/helpers/serve-fake.mjs       the same fake over real HTTPS/WebSocket (Docker test)
+test/                             node --test, against the SDK's fake Gladys
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +267,31 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## XProtect (API Gateway)
+
+- Sources : documentation publique Milestone (OpenAPI des API REST Configuration, Alarms, Events, extraites
+  des pages `doc.developer.milestonesys.com/mipvmsapi/api/<api>/v1/`, et la page « Events and State
+  WebSocket API ») et les exemples `milestonesys/mipsdk-samples-protocol` (MIT). Pas de serveur XProtect
+  pour tester : tout repose sur le faux `test/helpers/fakeXProtect.js`, fidèle à ces documents.
+- Jeton : `POST /API/IDP/connect/token`, `grant_type=password`, `client_id=GrantValidatorClient`,
+  **utilisateur basique seulement** (un utilisateur Windows passe par NTLM sur l'IDP direct, que la
+  passerelle ne relaie pas). `expires_in` 3600 par défaut. Mauvais identifiants : HTTP 400
+  `invalid_grant`. Ne pas réessayer en boucle (verrouillage possible du compte).
+- REST : enveloppe `{ array: [...] }` (liste) ou `{ data: {...} }` (objet). Filtres
+  `?time=gt:'<ISO>'&orderBy=asc:'time'`, précision 10 ms : relire avec 1 s de recouvrement et dédoublonner
+  par id. Alarms REST (2023 R2+) demande une licence avec Alarm Manager (403/404/500 sinon) : les
+  fonctionnalités d'alarme sont alors omises, ce n'est pas une panne.
+- État d'alarme : niveau 11 = « Closed » par défaut (New 1, In progress 4, On hold 9).
+- WebSocket Events and State (2023 R3+) : `Authorization: Bearer` à l'ouverture (ou commande
+  `authenticate`, 2024 R1+). `startSession` (201 nouvelle, 200 reprise), `addSubscription`, `getState`.
+  Une session survit 30 s à une coupure : la reprendre avec l'id du dernier événement rejoue les manqués.
+  Sans id d'événement, rien n'est rejoué : le hub compare donc l'état de `getState` à l'ancien et
+  déclenche le mouvement manqué. Fermeture 1008 = jeton refusé. Le jeton n'est vérifié qu'à la connexion :
+  le lien se reconnecte (même session) avant l'expiration.
+- Types d'événements (GUID fixes, `event_types.py` de Milestone) : mouvement 6eb95dd6… / 6f55a7a7…,
+  communication dd3e6464… / 0ee90664… / a334af1c….
+- **Pas d'image fixe** dans l'API Gateway (vidéo WebRTC seulement) : pas de `camera/image`.
+- Déclencher un événement défini par l'utilisateur : `POST /api/rest/v1/events`
+  `{ type: <id de l'UDE>, datatype: 'none' }` → 202. Trois UDE intégrées à exclure (ids dans
+  `client.js`).
