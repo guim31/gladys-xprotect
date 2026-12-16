@@ -54,6 +54,9 @@ export const EVENTS_TIMINGS = {
   retryMaxMs: 60_000,
 };
 
+// setTimeout overflows above this (about 24.8 days).
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
 const EMPTY_ID = /^0{8}-0{4}-0{4}-0{4}-0{12}$/;
 
 export class EventsLink {
@@ -99,6 +102,8 @@ export class EventsLink {
     this.renewTimer = null;
     this.alive = true;
     this.lastError = null;
+    this.connecting = null;
+    this.generation = 0;
   }
 
   /** Open the link and keep it open; resolves after the first attempt. */
@@ -110,14 +115,34 @@ export class EventsLink {
     }
   }
 
-  async connect() {
+  /** One connection attempt; a call during an attempt shares it. */
+  connect() {
     if (this.stopped) {
-      return;
+      return Promise.resolve();
     }
+    this.connecting ??= this.attempt().finally(() => {
+      this.connecting = null;
+    });
+    return this.connecting;
+  }
+
+  async attempt() {
+    this.generation += 1;
+    const generation = this.generation;
+    // Stopped, or replaced by a newer attempt, while awaiting.
+    const stale = () => this.stopped || generation !== this.generation;
     let ws;
+    let states;
     try {
       const token = await this.client.accessToken();
+      if (stale()) {
+        return;
+      }
       ws = await this.open(token);
+      if (stale()) {
+        closeQuietly(ws);
+        return;
+      }
       this.ws = ws;
       const session = await this.command('startSession', {
         sessionId: this.sessionId,
@@ -129,15 +154,28 @@ export class EventsLink {
       }
       this.sessionId = String(session.sessionId ?? '');
       const state = await this.command('getState');
+      if (stale() || this.ws !== ws) {
+        closeQuietly(ws);
+        return;
+      }
+      states = Array.isArray(state.states) ? state.states : [];
       this.up = true;
       this.failures = 0;
       this.lastError = null;
       this.schedulePing();
       this.scheduleRenewal();
-      await this.onOpen(Array.isArray(state.states) ? state.states : []);
     } catch (err) {
+      if (stale()) {
+        closeQuietly(ws);
+        return;
+      }
       this.failed(ws, err);
       throw err;
+    }
+    try {
+      await this.onOpen(states);
+    } catch (err) {
+      logger.warn(`Current states not handled: ${err.message}`);
     }
   }
 
@@ -284,7 +322,7 @@ export class EventsLink {
         logger.debug('Renewing the token of the event link');
         this.reconnect();
       },
-      Math.max(1000, at - this.now()),
+      Math.min(MAX_TIMER_MS, Math.max(1000, at - this.now())),
     );
     this.renewTimer.unref?.();
   }
@@ -296,41 +334,51 @@ export class EventsLink {
     this.connect().catch(() => {});
   }
 
-  dropSocket(ws) {
+  /**
+   * Forget a socket. A socket that is no longer the current one (an older
+   * attempt) is only closed: the state of the link is not its business.
+   */
+  dropSocket(ws, reason = null) {
+    if (ws && this.ws && ws !== this.ws) {
+      closeQuietly(ws);
+      return;
+    }
     clearInterval(this.pingTimer);
     clearTimeout(this.renewTimer);
     this.up = false;
     if (ws && this.ws === ws) {
       this.ws = null;
     }
+    const error = reason ?? new XProtectError(ERROR_KINDS.UNREACHABLE, 'Link closed');
     for (const pending of this.pending.values()) {
-      pending.reject(new XProtectError(ERROR_KINDS.UNREACHABLE, 'Link closed'));
+      pending.reject(error);
     }
     this.pending.clear();
-    try {
-      ws?.close?.(1000);
-    } catch {
-      ws?.terminate?.();
-    }
+    closeQuietly(ws);
   }
 
   closed(ws, code, reason) {
     if (ws !== this.ws) {
       return;
     }
-    if (!this.up) {
-      // Still connecting: the pending command fails, and connect() handles it.
-      this.dropSocket(ws);
-      return;
-    }
     const err =
       code === 1008
         ? new XProtectError(ERROR_KINDS.AUTH, `Token refused by the event server (${reason})`)
         : new XProtectError(ERROR_KINDS.UNREACHABLE, `Event link closed (${code})`);
+    if (!this.up) {
+      // Still connecting: the pending command fails with this reason, and
+      // the attempt handles it.
+      this.dropSocket(ws, err);
+      return;
+    }
     this.failed(ws, err);
   }
 
   failed(ws, err) {
+    if (ws && this.ws && ws !== this.ws) {
+      closeQuietly(ws);
+      return;
+    }
     const wasUp = this.up;
     this.dropSocket(ws);
     if (err?.kind === ERROR_KINDS.AUTH) {
@@ -401,4 +449,12 @@ function socketError(err) {
     ERROR_KINDS.UNREACHABLE,
     `Event link failed: ${code || err?.message || 'error'}`,
   );
+}
+
+function closeQuietly(ws) {
+  try {
+    ws?.close?.(1000);
+  } catch {
+    ws?.terminate?.();
+  }
 }

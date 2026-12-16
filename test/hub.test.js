@@ -296,9 +296,19 @@ test('the system down: offline everywhere, cameras fire after the grace, back ag
   const w = await world(t);
   await createAll(w);
   w.server.down = true;
+  w.WebSocket.instances.at(-1).drop();
+  await settle();
   await w.hub.refresh();
   assert.equal(w.fake.connectionStatus.connected, false);
   assert.equal(w.fake.lastState(serverIds(w.gladys).feature('online')), 0);
+  assert.equal(
+    w.fake.lastState(cameraIds(w.gladys, CAMERAS.FRONT).feature('online')),
+    1,
+    'one failed read is not enough to call the cameras offline',
+  );
+  w.clock.advance(30_000);
+  await w.hub.refresh();
+  assert.equal(w.fake.lastState(cameraIds(w.gladys, CAMERAS.FRONT).feature('online')), 0);
   w.clock.advance(HUB_TIMINGS.offlineGraceMs);
   await w.hub.refresh();
   assert.deepEqual(
@@ -312,6 +322,51 @@ test('the system down: offline everywhere, cameras fire after the grace, back ag
   await w.hub.refresh();
   assert.equal(w.fake.connectionStatus.connected, true);
   assert.equal(w.fake.lastState(cameraIds(w.gladys, CAMERAS.FRONT).feature('online')), 1);
+});
+
+test('failed reads while the live events flow: the cameras stay online, nothing fires', async (t) => {
+  const w = await world(t);
+  await createAll(w);
+  w.server.down = true; // the REST API fails, the open WebSocket keeps working
+  for (let i = 0; i < 4; i += 1) {
+    w.clock.advance(30_000);
+    await w.hub.refresh();
+  }
+  assert.equal(w.fake.connectionStatus.connected, false);
+  assert.equal(w.fake.lastState(cameraIds(w.gladys, CAMERAS.FRONT).feature('online')), 1);
+  assert.equal(fired(w, TRIGGERS.OFFLINE).length, 0);
+});
+
+test('an Alarms API answering 500 is not a failure of the system', async (t) => {
+  const clock = createClock();
+  const w = await world(t, {
+    clock,
+    server: new FakeXProtect({ now: clock.now, alarmsApi: 'error' }),
+  });
+  assert.equal(w.fake.connectionStatus.connected, true);
+  const system = discovered(w, serverIds(w.gladys).device);
+  assert.equal(system.features.length, 1, 'alarm features left out');
+  await createAll(w);
+  assert.equal(w.fake.lastState(cameraIds(w.gladys, CAMERAS.FRONT).feature('online')), 1);
+});
+
+test('an Alarms API that worked and fails once keeps its features', async (t) => {
+  const w = await world(t);
+  w.server.alarmsApi = 'error';
+  await w.hub.refresh();
+  assert.equal(w.fake.connectionStatus.connected, true);
+  assert.equal(discovered(w, serverIds(w.gladys).device).features.length, 3);
+});
+
+test('a configuration fixed during a read is read at once', async (t) => {
+  const w = await world(t, { config: { ...BASE_CONFIG, password: 'wrong' } });
+  w.hub.client.unblock();
+  const running = w.hub.refresh();
+  await w.fake.configUpdated({ ...BASE_CONFIG });
+  await running;
+  await settle();
+  assert.equal(w.fake.connectionStatus.connected, true);
+  assert.equal(w.hub.read.ok, true);
 });
 
 test('the devices survive a restart with the system off (kept in /data)', async (t) => {

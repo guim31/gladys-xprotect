@@ -20,7 +20,8 @@ This integration is not affiliated with Milestone Systems, the publisher of XPro
 
 ## Requirements
 
-- **XProtect 2023 R3 or later** (the live events need the Events and State WebSocket of 2023 R3). - The **API Gateway** installed, as by default, on the management server, reachable from Gladys (HTTPS, port 443).
+- **XProtect 2023 R3 or later** (the live events need the Events and State WebSocket of 2023 R3).
+- The **API Gateway** installed, as by default, on the management server, reachable from Gladys (HTTPS, port 443).
 - A **basic user** of XProtect for Gladys (Management Client → Security → Basic Users): the API Gateway
   logs in basic users only, not Windows users. Give its role the cameras Gladys should see.
 - For the alarms: a licence that includes the **Alarm Manager**, and the role allowed to see the alarms.
@@ -74,7 +75,8 @@ events are kept in memory: the list starts empty after a restart.
 
 ## Scene triggers
 
-- **XProtect: new alarm**: XProtect raises an alarm. Filters: **Camera** (the source of the alarm) and **Priority** (as XProtect names it, e.g. High). Variables: **Alarm name**, **Alarm message**, **Priority**, **Camera name**. - **XProtect: motion detected**: motion starts on a camera. Filter: **Camera**. Variable: **Camera name**.
+- **XProtect: new alarm**: XProtect raises an alarm. Filters: **Camera** (the source of the alarm) and **Priority** (as XProtect names it, e.g. High). Variables: **Alarm name**, **Alarm message**, **Priority**, **Camera name**.
+- **XProtect: motion detected**: motion starts on a camera. Filter: **Camera**. Variable: **Camera name**.
 - **XProtect: camera offline**: a camera has lost its communication for 30 seconds, is disabled, or XProtect stops answering. Filter: **Camera**. Variable: **Camera name**.
 
 Motion and offline only fire for the cameras added to Gladys.
@@ -106,9 +108,12 @@ names.
 ## Troubleshooting
 
 - **User name or password refused**: check them, and that the user is a **basic** user. After a
-  refusal, the integration waits 15 minutes before trying again (a basic user can be locked after repeated failures); **Check the connection** tries at once. - **Certificate not trusted**: enable **Accept a self-signed certificate**, or install a certificate
+  refusal, the integration waits 15 minutes before trying again (a basic user can be locked after repeated failures); **Check the connection** tries at once.
+- **Certificate not trusted**: enable **Accept a self-signed certificate**, or install a certificate
   issued for the address you entered.
-- **Live events not received**: XProtect 2023 R3 or later is needed, with the Event Server running. - **No alarm feature**: the licence has no Alarm Manager, or the role cannot see the alarms. - **A camera is missing**: give the role of the user access to it, then click **Search** in the
+- **Live events not received**: XProtect 2023 R3 or later is needed, with the Event Server running.
+- **No alarm feature**: the licence has no Alarm Manager, or the role cannot see the alarms.
+- **A camera is missing**: give the role of the user access to it, then click **Search** in the
   Discovery tab.
 - Detailed logs: set `LOG_LEVEL=debug` in the integration settings.
 

@@ -55,7 +55,7 @@ export class FakeXProtect {
   constructor({
     now = () => NOW,
     tokenLifetimeS = 3600,
-    alarmsApi = 'ok', // 'ok' | 'forbidden' | 'missing'
+    alarmsApi = 'ok', // 'ok' | 'forbidden' | 'missing' | 'error' (500)
     eventsApi = true,
   } = {}) {
     this.now = now;
@@ -125,6 +125,9 @@ export class FakeXProtect {
     if (resource.startsWith('alarm')) {
       if (this.alarmsApi === 'missing') {
         return error(404, 'Not Found');
+      }
+      if (this.alarmsApi === 'error') {
+        return error(500, 'Internal server error.');
       }
       if (this.alarmsApi === 'forbidden') {
         return error(403, 'Calling user lacks required permissions or roles.');

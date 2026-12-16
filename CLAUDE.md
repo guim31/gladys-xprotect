@@ -281,7 +281,10 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - REST : enveloppe `{ array: [...] }` (liste) ou `{ data: {...} }` (objet). Filtres
   `?time=gt:'<ISO>'&orderBy=asc:'time'`, précision 10 ms : relire avec 1 s de recouvrement et dédoublonner
   par id. Alarms REST (2023 R2+) demande une licence avec Alarm Manager (403/404/500 sinon) : les
-  fonctionnalités d'alarme sont alors omises, ce n'est pas une panne.
+  fonctionnalités d'alarme sont alors omises, ce n'est pas une panne. Une API d'alarmes qui a déjà
+  répondu et échoue une fois garde ses fonctionnalités (pas de « Mettre à jour » intempestif).
+- Une seule lecture REST ratée ne met pas les caméras hors ligne (deux de suite, ou le WebSocket coupé) :
+  sinon un délai d'attente déclenchait `camera_offline` sur toutes les caméras (relecture du 16/12).
 - État d'alarme : niveau 11 = « Closed » par défaut (New 1, In progress 4, On hold 9).
 - WebSocket Events and State (2023 R3+) : `Authorization: Bearer` à l'ouverture (ou commande
   `authenticate`, 2024 R1+). `startSession` (201 nouvelle, 200 reprise), `addSubscription`, `getState`.

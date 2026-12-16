@@ -77,7 +77,9 @@ beginnt nach einem Neustart leer.
 
 ## Szenen-Auslöser
 
-- **XProtect: neuer Alarm**: XProtect löst einen Alarm aus. Filter: **Kamera** (die Quelle des Alarms) und **Priorität** (wie XProtect sie nennt, z. B. High). Variablen: **Alarmname**, **Alarmmeldung**, **Priorität**, **Kameraname**. - **XProtect: Bewegung erkannt**: Auf einer Kamera beginnt Bewegung. Filter: **Kamera**. Variable: **Kameraname**. - **XProtect: Kamera offline**: Eine Kamera hat seit 30 Sekunden keine Verbindung, ist deaktiviert, oder XProtect antwortet nicht mehr. Filter: **Kamera**. Variable: **Kameraname**.
+- **XProtect: neuer Alarm**: XProtect löst einen Alarm aus. Filter: **Kamera** (die Quelle des Alarms) und **Priorität** (wie XProtect sie nennt, z. B. High). Variablen: **Alarmname**, **Alarmmeldung**, **Priorität**, **Kameraname**.
+- **XProtect: Bewegung erkannt**: Auf einer Kamera beginnt Bewegung. Filter: **Kamera**. Variable: **Kameraname**.
+- **XProtect: Kamera offline**: Eine Kamera hat seit 30 Sekunden keine Verbindung, ist deaktiviert, oder XProtect antwortet nicht mehr. Filter: **Kamera**. Variable: **Kameraname**.
 
 Bewegung und Offline lösen nur für die zu Gladys hinzugefügten Kameras aus.
 
@@ -109,9 +111,11 @@ eine E-Mail senden… Dafür muss **Benutzerdefinierte Ereignisse erlauben** in 
 ## Fehlerbehebung
 
 - **Benutzername oder Passwort abgelehnt**: Prüfe sie und ob es ein **Basisbenutzer** ist. Nach einer
-  Ablehnung wartet die Integration 15 Minuten, bevor sie es erneut versucht (ein Basisbenutzer kann nach wiederholten Fehlschlägen gesperrt werden); **Verbindung prüfen** versucht es sofort. - **Zertifikat nicht vertrauenswürdig**: Aktiviere **Selbstsigniertes Zertifikat akzeptieren** oder
+  Ablehnung wartet die Integration 15 Minuten, bevor sie es erneut versucht (ein Basisbenutzer kann nach wiederholten Fehlschlägen gesperrt werden); **Verbindung prüfen** versucht es sofort.
+- **Zertifikat nicht vertrauenswürdig**: Aktiviere **Selbstsigniertes Zertifikat akzeptieren** oder
   installiere ein Zertifikat für die eingegebene Adresse.
-- **Live-Ereignisse kommen nicht an**: XProtect 2023 R3 oder neuer ist nötig, mit laufendem Event Server. - **Keine Alarmfunktion**: Die Lizenz hat keinen Alarm Manager, oder die Rolle darf die Alarme nicht
+- **Live-Ereignisse kommen nicht an**: XProtect 2023 R3 oder neuer ist nötig, mit laufendem Event Server.
+- **Keine Alarmfunktion**: Die Lizenz hat keinen Alarm Manager, oder die Rolle darf die Alarme nicht
   sehen.
 - **Eine Kamera fehlt**: Gib der Rolle des Benutzers Zugriff darauf und klicke dann im Tab „Entdecken“ auf **Suchen**.
 - Ausführliche Protokolle: Setze `LOG_LEVEL=debug` in den Einstellungen der Integration.

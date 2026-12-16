@@ -80,7 +80,9 @@ tras un reinicio.
 
 ## Disparadores de escena
 
-- **XProtect: nueva alarma**: XProtect genera una alarma. Filtros: **Cámara** (el origen de la alarma) y **Prioridad** (como XProtect la nombra, p. ej. High). Variables: **Nombre de la alarma**, **Mensaje de la alarma**, **Prioridad**, **Nombre de la cámara**. - **XProtect: movimiento detectado**: empieza un movimiento en una cámara. Filtro: **Cámara**. Variable: **Nombre de la cámara**. - **XProtect: cámara sin conexión**: una cámara ha perdido su comunicación durante 30 segundos, está desactivada o XProtect deja de responder. Filtro: **Cámara**. Variable: **Nombre de la cámara**.
+- **XProtect: nueva alarma**: XProtect genera una alarma. Filtros: **Cámara** (el origen de la alarma) y **Prioridad** (como XProtect la nombra, p. ej. High). Variables: **Nombre de la alarma**, **Mensaje de la alarma**, **Prioridad**, **Nombre de la cámara**.
+- **XProtect: movimiento detectado**: empieza un movimiento en una cámara. Filtro: **Cámara**. Variable: **Nombre de la cámara**.
+- **XProtect: cámara sin conexión**: una cámara ha perdido su comunicación durante 30 segundos, está desactivada o XProtect deja de responder. Filtro: **Cámara**. Variable: **Nombre de la cámara**.
 
 El movimiento y la pérdida de conexión solo se disparan para las cámaras añadidas a Gladys.
 
@@ -111,11 +113,13 @@ activar **Permitir los eventos definidos por el usuario** en la configuración; 
 ## Solución de problemas
 
 - **Nombre de usuario o contraseña rechazados**: compruébelos y que sea un usuario **básico**. Tras un
-  rechazo, la integración espera 15 minutos antes de volver a intentarlo (un usuario básico puede bloquearse tras fallos repetidos); **Comprobar la conexión** lo intenta al instante. - **Certificado no reconocido**: active **Aceptar un certificado autofirmado**, o instale un certificado
+  rechazo, la integración espera 15 minutos antes de volver a intentarlo (un usuario básico puede bloquearse tras fallos repetidos); **Comprobar la conexión** lo intenta al instante.
+- **Certificado no reconocido**: active **Aceptar un certificado autofirmado**, o instale un certificado
   emitido para la dirección introducida.
 - **Eventos en directo no recibidos**: se necesita XProtect 2023 R3 o posterior, con el Event Server en
   marcha.
-- **Ninguna función de alarma**: la licencia no tiene Alarm Manager, o el rol no puede ver las alarmas. - **Falta una cámara**: dé acceso a ella al rol del usuario y haga clic en **Buscar** en la pestaña
+- **Ninguna función de alarma**: la licencia no tiene Alarm Manager, o el rol no puede ver las alarmas.
+- **Falta una cámara**: dé acceso a ella al rol del usuario y haga clic en **Buscar** en la pestaña
   Descubrir.
 - Registros detallados: ponga `LOG_LEVEL=debug` en los ajustes de la integración.
 

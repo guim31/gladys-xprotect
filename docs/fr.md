@@ -76,7 +76,9 @@ repart vide après un redémarrage.
 
 ## Déclencheurs de scène
 
-- **XProtect : nouvelle alarme** : XProtect lève une alarme. Filtres : **Caméra** (la source de l'alarme) et **Priorité** (comme XProtect la nomme, ex. High). Variables : **Nom de l'alarme**, **Message de l'alarme**, **Priorité**, **Nom de la caméra**. - **XProtect : mouvement détecté** : un mouvement commence sur une caméra. Filtre : **Caméra**. Variable : **Nom de la caméra**. - **XProtect : caméra hors ligne** : une caméra a perdu sa communication depuis 30 secondes, est désactivée, ou XProtect ne répond plus. Filtre : **Caméra**. Variable : **Nom de la caméra**.
+- **XProtect : nouvelle alarme** : XProtect lève une alarme. Filtres : **Caméra** (la source de l'alarme) et **Priorité** (comme XProtect la nomme, ex. High). Variables : **Nom de l'alarme**, **Message de l'alarme**, **Priorité**, **Nom de la caméra**.
+- **XProtect : mouvement détecté** : un mouvement commence sur une caméra. Filtre : **Caméra**. Variable : **Nom de la caméra**.
+- **XProtect : caméra hors ligne** : une caméra a perdu sa communication depuis 30 secondes, est désactivée, ou XProtect ne répond plus. Filtre : **Caméra**. Variable : **Nom de la caméra**.
 
 Le mouvement et la mise hors ligne ne se déclenchent que pour les caméras ajoutées à Gladys.
 
@@ -107,7 +109,8 @@ envoyer un e-mail… Il faut activer **Autoriser les événements définis par l
 ## Dépannage
 
 - **Nom d'utilisateur ou mot de passe refusé** : vérifiez-les, et que c'est un utilisateur **basique**.
-  Après un refus, l'intégration attend 15 minutes avant de réessayer (un utilisateur basique peut être bloqué après des échecs répétés) ; **Vérifier la connexion** réessaie aussitôt. - **Certificat non reconnu** : activez **Accepter un certificat auto-signé**, ou installez un certificat
+  Après un refus, l'intégration attend 15 minutes avant de réessayer (un utilisateur basique peut être bloqué après des échecs répétés) ; **Vérifier la connexion** réessaie aussitôt.
+- **Certificat non reconnu** : activez **Accepter un certificat auto-signé**, ou installez un certificat
   émis pour l'adresse saisie.
 - **Événements en direct non reçus** : il faut XProtect 2023 R3 ou plus récent, avec l'Event Server
   démarré.

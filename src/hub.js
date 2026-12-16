@@ -72,6 +72,8 @@ const MAX_SEEN_ALARMS = 200;
 // New alarms are read from a little before the newest one seen: the time
 // filter of the API is precise to 10 ms, the ids remove the repeats.
 const ALARM_OVERLAP_MS = 1000;
+const ALARM_PAGE = 100;
+const EPOCH = '1970-01-01T00:00:00.000Z';
 
 export const RECENT_KINDS = Object.freeze({
   MOTION: 'motion',
@@ -314,10 +316,24 @@ export class XProtectHub {
     if (!this.client) {
       return Promise.resolve();
     }
-    this.reading ??= this.readAll(describe).finally(() => {
-      this.reading = null;
-    });
-    return this.reading;
+    if (this.reading && this.readingClient === this.client) {
+      return this.reading;
+    }
+    // A read of a previous configuration is still running: read the new
+    // server once it ends.
+    const previous = this.reading ?? Promise.resolve();
+    const reading = previous
+      .catch(() => {})
+      .then(() => this.readAll(describe))
+      .finally(() => {
+        if (this.reading === reading) {
+          this.reading = null;
+          this.readingClient = null;
+        }
+      });
+    this.reading = reading;
+    this.readingClient = this.client;
+    return reading;
   }
 
   async readAll(describe) {
@@ -375,36 +391,65 @@ export class XProtectHub {
   }
 
   /** Open alarms and new alarms; an XProtect without the Alarms API is not a failure. */
+  /**
+   * Open alarms and new alarms. The Alarms API missing, forbidden or failing
+   * (it answers 403, 404 or 500 without an Alarm Manager licence) is not a
+   * failure of the system: only the gateway itself unreachable or refusing
+   * the user is.
+   */
   async readAlarms(client) {
     let count;
+    let alarms;
     try {
       count = await client.openAlarmCount();
+      if (this.alarms.ready) {
+        const from = new Date(Date.parse(this.alarms.since) - ALARM_OVERLAP_MS).toISOString();
+        alarms = await client.alarmsSince(from, ALARM_PAGE);
+      } else {
+        // The newest alarm is the baseline: the older ones fire nothing.
+        const [newest] = await client.alarmsSince(null, 1);
+        alarms = newest ?? null;
+      }
     } catch (err) {
-      if (err.kind === ERROR_KINDS.UNSUPPORTED || err.kind === ERROR_KINDS.FORBIDDEN) {
-        this.problem(
-          'alarms',
-          `Alarms not available (${err.message}): the alarm features are left out`,
-          'info',
-        );
-        this.setAlarmsAvailable(false);
+      if (client !== this.client) {
         return;
       }
-      throw err;
+      if (
+        [ERROR_KINDS.UNREACHABLE, ERROR_KINDS.CERTIFICATE, ERROR_KINDS.AUTH].includes(err.kind) ||
+        !(err instanceof XProtectError)
+      ) {
+        throw err;
+      }
+      this.problem(
+        'alarms',
+        `Alarms not available (${err.message})${this.system?.alarms ? '' : ': the alarm features are left out'}`,
+        'info',
+      );
+      // An answer that says the API is not there, or alarms never seen:
+      // left out. A failure of an API that worked keeps its features.
+      if (
+        err.kind === ERROR_KINDS.UNSUPPORTED ||
+        err.kind === ERROR_KINDS.FORBIDDEN ||
+        !this.system?.alarms
+      ) {
+        this.setAlarmsAvailable(false);
+      }
+      return;
+    }
+    if (client !== this.client) {
+      return;
     }
     this.resolved('alarms', 'Alarms available again');
     this.setAlarmsAvailable(true);
     this.alarms.count = count;
     if (!this.alarms.ready) {
-      // The newest alarm is the baseline: the older ones fire nothing.
-      const [newest] = await client.alarmsSince(null, 1);
-      this.alarms.last = newest ?? null;
-      this.alarms.since = newest?.time || new Date(this.now()).toISOString();
-      this.alarms.seen = newest ? [newest.id] : [];
+      this.alarms.last = alarms;
+      // No alarm at all: any alarm that appears later is new.
+      this.alarms.since = alarms?.time || EPOCH;
+      this.alarms.seen = alarms ? [alarms.id] : [];
       this.alarms.ready = true;
       return;
     }
-    const from = new Date(Date.parse(this.alarms.since) - ALARM_OVERLAP_MS).toISOString();
-    const alarms = await client.alarmsSince(from);
     for (const alarm of alarms) {
       if (this.alarms.seen.includes(alarm.id)) {
         continue;
@@ -427,7 +472,7 @@ export class XProtectHub {
 
   readSucceeded() {
     const wasDown = this.read.ok === false;
-    this.read = { ok: true, error: null };
+    this.read = { ok: true, error: null, failures: 0 };
     if (wasDown) {
       this.resolved('read', `XProtect at ${this.client.label} answers again`);
     } else if (!this.warned.has('connected')) {
@@ -439,7 +484,7 @@ export class XProtectHub {
   readFailed(err) {
     const error =
       err instanceof XProtectError ? err : new XProtectError(ERROR_KINDS.HTTP, err.message);
-    this.read = { ok: false, error };
+    this.read = { ok: false, error, failures: (this.read.failures ?? 0) + 1 };
     this.problem('read', `XProtect at ${this.client.label} cannot be read: ${error.message}`);
   }
 
@@ -605,9 +650,22 @@ export class XProtectHub {
     return (this.gladys.devices ?? []).some((device) => device.external_id === externalId);
   }
 
+  /**
+   * Whether XProtect is up, for the cameras: the event link is up, or the
+   * last read succeeded, or a single read failed (one timeout or one 5xx
+   * must not fire camera_offline for every camera).
+   */
+  get systemReachable() {
+    return (
+      this.events.up || this.read.ok === true || (this.read.ok === false && this.read.failures < 2)
+    );
+  }
+
   cameraIsOnline(id) {
     const camera = this.cameras.get(id);
-    return this.online && Boolean(camera?.enabled) && this.live.get(id)?.communicating !== false;
+    return (
+      this.systemReachable && Boolean(camera?.enabled) && this.live.get(id)?.communicating !== false
+    );
   }
 
   buildDevices() {
@@ -903,7 +961,9 @@ export class XProtectHub {
     if (!this.client) {
       throw new ActionFailure(CONNECTION_TEXT[this.config?.problem] ?? CONNECTION_TEXT.noUrl);
     }
-    // One more try of a refused password, asked by the user.
+    // One more try of a refused password, asked by the user, after any read
+    // already running (it may have started before the unblock).
+    await this.reading?.catch(() => {});
     this.client.unblock();
     await this.refresh({ describe: true });
     const host = this.client.label;
@@ -916,8 +976,8 @@ export class XProtectHub {
       );
     }
     if (!this.events.up && this.link) {
-      // A link waiting for its next attempt: try now.
-      this.link.failures = 0;
+      // A link waiting for its next attempt: try now (or wait for the
+      // attempt already running).
       clearTimeout(this.link.retryTimer);
       await this.link.connect().catch(() => {});
     }
