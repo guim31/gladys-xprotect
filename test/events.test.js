@@ -85,3 +85,27 @@ test('a token refused during the handshake (close 1008) is forgotten', async () 
   assert.equal(link.up, true);
   link.stop();
 });
+
+test('a link lost while onOpen still runs can connect again at once', async () => {
+  const { WebSocket, link, calls } = setup();
+  const releases = [];
+  link.onOpen = () => {
+    calls.open += 1;
+    return new Promise((resolve) => {
+      releases.push(resolve);
+    });
+  };
+  const first = link.connect();
+  await settle();
+  assert.equal(calls.open, 1, 'onOpen is running');
+  WebSocket.instances[0].drop();
+  await settle();
+  assert.equal(link.up, false);
+  const second = link.connect();
+  await settle();
+  assert.equal(WebSocket.instances.length, 2, 'a new attempt, not the old promise');
+  assert.equal(link.up, true);
+  releases.forEach((release) => release());
+  await Promise.all([first, second]);
+  link.stop();
+});

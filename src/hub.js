@@ -538,6 +538,8 @@ export class XProtectHub {
   async linkDown(err) {
     this.events = { up: false, error: err };
     this.problem('events', `Live events of XProtect not received: ${err.message}`);
+    // The cameras may have been online through the link alone.
+    await this.afterChanges();
     this.gladys.requestWidgetRefresh(WIDGET_KEY);
   }
 

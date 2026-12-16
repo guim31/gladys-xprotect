@@ -103,6 +103,7 @@ export class EventsLink {
     this.alive = true;
     this.lastError = null;
     this.connecting = null;
+    this.opening = null;
     this.generation = 0;
   }
 
@@ -115,15 +116,32 @@ export class EventsLink {
     }
   }
 
-  /** One connection attempt; a call during an attempt shares it. */
+  /**
+   * One connection attempt; a call during an attempt shares it. The current
+   * states go to onOpen once the attempt is over, so a link lost while
+   * onOpen runs can start its next attempt.
+   */
   connect() {
     if (this.stopped) {
       return Promise.resolve();
     }
-    this.connecting ??= this.attempt().finally(() => {
-      this.connecting = null;
-    });
-    return this.connecting;
+    if (!this.connecting) {
+      const attempt = this.attempt().finally(() => {
+        this.connecting = null;
+      });
+      this.connecting = attempt;
+      this.opening = attempt.then(async (states) => {
+        if (!states) {
+          return;
+        }
+        try {
+          await this.onOpen(states);
+        } catch (err) {
+          logger.warn(`Current states not handled: ${err.message}`);
+        }
+      });
+    }
+    return this.opening;
   }
 
   async attempt() {
@@ -172,11 +190,7 @@ export class EventsLink {
       this.failed(ws, err);
       throw err;
     }
-    try {
-      await this.onOpen(states);
-    } catch (err) {
-      logger.warn(`Current states not handled: ${err.message}`);
-    }
+    return states;
   }
 
   /** The WebSocket, once open; rejects on a refused upgrade. */
